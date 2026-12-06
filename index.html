@@ -126,7 +126,7 @@
                     <i data-lucide="shield-check" class="w-5 h-5 text-primary-600"></i>
                     <p class="text-xs font-bold">Admin access only. Enter your credentials to manage the inventory.</p>
                 </div>
-                <input type="email" id="adminEmail" placeholder="Admin Email" required
+                <input type="text" id="adminEmail" placeholder="Username" required
                     class="w-full bg-white/70 dark:bg-slate-800/70 border border-gray-200 dark:border-slate-700 rounded-2xl px-5 py-4 outline-none focus:border-primary-500 transition-all">
                 <input type="password" id="adminPass" placeholder="Password" required
                     class="w-full bg-white/70 dark:bg-slate-800/70 border border-gray-200 dark:border-slate-700 rounded-2xl px-5 py-4 outline-none focus:border-primary-500 transition-all">
@@ -399,8 +399,8 @@
         lucide.createIcons();
 
         // ===== AUTH SYSTEM (Admin only) =====
-        const ADMIN_EMAIL = 'pastoralyancelean@gmail.com';
-        const ADMIN_PASS = 'Yanyan25*';
+        const ADMIN_EMAIL = 'jonamariepastoral';
+        const ADMIN_PASS = '062490';
 
         function openAuth() {
             document.getElementById('authModal').classList.remove('hidden');
@@ -423,7 +423,7 @@
 
         function loginAdmin(e) {
             e.preventDefault();
-            const email = document.getElementById('adminEmail').value.trim().toLowerCase();
+            const email = document.getElementById('adminEmail').value.trim();
             const pass = document.getElementById('adminPass').value;
             const msg = document.getElementById('adminMsg');
             if (email !== ADMIN_EMAIL || pass !== ADMIN_PASS) {
