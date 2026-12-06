@@ -344,6 +344,58 @@
 
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <!-- Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+        import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAfN-Uk6G4tIRgM0o2tyFCMYwMIWO85Gmc",
+            authDomain: "gagfaco-inventory.firebaseapp.com",
+            projectId: "gagfaco-inventory",
+            storageBucket: "gagfaco-inventory.firebasestorage.app",
+            messagingSenderId: "1037430006116",
+            appId: "1:1037430006116:web:7b13459085f6a71cd39a71"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db  = getFirestore(app);
+
+        onSnapshot(collection(db, 'products'), snap => {
+            const products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderProducts(products);
+        });
+
+        function renderProducts(products) {
+            const peso = n => '₱' + Number(n).toLocaleString('en-PH');
+            document.getElementById('productGrid').innerHTML = products.map((x, i) => {
+                const unavailable = !x.available || x.qty <= 0;
+                const stockLabel  = !x.available ? 'Unavailable'
+                    : x.qty <= 0  ? 'Out of Stock'
+                    : x.qty <= 10 ? 'Low Stock'
+                    : 'In Stock';
+                const stockClass  = !x.available || x.qty <= 0 ? 'bg-red-100 dark:bg-red-900/40 text-red-500'
+                    : x.qty <= 10 ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-600'
+                    : 'bg-gray-50 dark:bg-slate-700';
+                return `
+                <div data-aos="fade-up" data-aos-delay="${i * 50}"
+                     onclick="this.querySelector('.price-badge').classList.toggle('opacity-0'); this.querySelector('.price-badge').classList.toggle('translate-y-2');"
+                     class="product-card group relative bg-white dark:bg-slate-800/50 p-8 rounded-[2rem] border border-gray-100 dark:border-slate-800 hover:border-primary-500/50 transition-all cursor-pointer overflow-hidden ${unavailable ? 'opacity-60' : ''}">
+                    <div class="mb-6 flex justify-between items-start">
+                        <div class="p-4 bg-primary-100 dark:bg-primary-900/30 text-primary-600 rounded-2xl shadow-inner"><i data-lucide="package"></i></div>
+                        <div class="text-[9px] font-bold tracking-widest px-3 py-1 rounded-full uppercase ${stockClass}">${stockLabel}</div>
+                    </div>
+                    <h3 class="text-xl sm:text-2xl font-bold mb-2 tracking-tight group-hover:text-primary-600 transition-colors uppercase italic">${x.name}</h3>
+                    <p class="text-xs sm:text-sm opacity-50 mb-8 font-medium leading-relaxed">${x.desc || ''}</p>
+                    <div class="price-badge opacity-0 translate-y-2 transition-all duration-500 bg-primary-600 text-white p-5 rounded-2xl flex justify-between items-center shadow-xl">
+                        <span class="text-[9px] font-bold uppercase tracking-widest">Price / Sack</span>
+                        <span class="text-lg sm:text-xl font-bold tracking-tighter">${peso(x.price)}</span>
+                    </div>
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+    </script>
     <script>
         AOS.init({ duration: 1000, once: true, easing: 'ease-out-expo' });
         lucide.createIcons();
@@ -405,39 +457,7 @@
             menu.classList.toggle('hidden');
         }
 
-        // Shared product store with inventory dashboard
-        const DEFAULT_PRODUCTS = [
-            { id: 1, name: '14-14-14 (Complete)', desc: 'General growth nutrients', qty: 50, price: 1630, available: true },
-            { id: 2, name: '46-0-0 (Urea)',        desc: 'High nitrogen concentration', qty: 30, price: 1700, available: true },
-            { id: 3, name: '17-0-0',               desc: 'Rice growth specialist', qty: 25, price: 1530, available: true },
-            { id: 4, name: '16-20-0',             desc: 'Phosphorus-rich formula', qty: 20, price: 1470, available: true },
-            { id: 5, name: '25-0-0',              desc: 'Cost-effective nitrogen', qty: 15, price: 910, available: true },
-            { id: 6, name: '21-0-0',              desc: 'Acid soil stabilizer', qty: 10, price: 810, available: true },
-            { id: 7, name: '46-0-0 w/ Zinc',      desc: 'Enriched micronutrients', qty: 15, price: 1800, available: true }
-        ];
-        function getProducts() {
-            const p = JSON.parse(localStorage.getItem('gagfaco_products') || 'null');
-            if (p) return p;
-            localStorage.setItem('gagfaco_products', JSON.stringify(DEFAULT_PRODUCTS));
-            return DEFAULT_PRODUCTS;
-        }
-        const peso = n => '₱' + Number(n).toLocaleString('en-PH');
-
-        document.getElementById('productGrid').innerHTML = getProducts().map((x, i) => `
-            <div data-aos="fade-up" data-aos-delay="${i * 50}" onclick="this.querySelector('.price-badge').classList.toggle('opacity-0'); this.querySelector('.price-badge').classList.toggle('translate-y-2');"
-                 class="product-card group relative bg-white dark:bg-slate-800/50 p-8 rounded-[2rem] border border-gray-100 dark:border-slate-800 hover:border-primary-500/50 hover:shadow-3xl transition-all cursor-pointer overflow-hidden ${x.available && x.qty > 0 ? '' : 'opacity-60'}">
-                <div class="mb-6 flex justify-between items-start">
-                    <div class="p-4 bg-primary-100 dark:bg-primary-900/30 text-primary-600 rounded-2xl shadow-inner"><i data-lucide="package"></i></div>
-                    <div class="text-[9px] font-bold tracking-widest px-3 py-1 rounded-full uppercase ${x.available && x.qty > 0 ? 'bg-gray-50 dark:bg-slate-700' : 'bg-red-100 dark:bg-red-900/40 text-red-600'}">${x.available && x.qty > 0 ? (x.qty <= 10 ? 'Low Stock' : 'In Stock') : (x.available ? 'Out of Stock' : 'Unavailable')}</div>
-                </div>
-                <h3 class="text-xl sm:text-2xl font-bold mb-2 tracking-tight group-hover:text-primary-600 transition-colors uppercase italic">${x.name}</h3>
-                <p class="text-xs sm:text-sm opacity-50 mb-8 font-medium leading-relaxed">${x.desc || ''}</p>
-                <div class="price-badge opacity-0 translate-y-2 transition-all duration-500 bg-primary-600 text-white p-5 rounded-2xl flex justify-between items-center shadow-xl">
-                    <span class="text-[9px] font-bold uppercase tracking-widest">Price / Sack</span>
-                    <span class="text-lg sm:text-xl font-bold tracking-tighter">${peso(x.price)}</span>
-                </div>
-            </div>
-        `).join('');
+        // Products are now rendered real-time by Firebase (see module script above)
         lucide.createIcons();
 
         // ===== AUTH SYSTEM (Admin only) =====
