@@ -344,39 +344,35 @@
 
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-    <!-- Firebase -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
-        import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
-
-        const firebaseConfig = {
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script>
+        firebase.initializeApp({
             apiKey: "AIzaSyAfN-Uk6G4tIRgM0o2tyFCMYwMIWO85Gmc",
             authDomain: "gagfaco-inventory.firebaseapp.com",
             projectId: "gagfaco-inventory",
             storageBucket: "gagfaco-inventory.firebasestorage.app",
             messagingSenderId: "1037430006116",
             appId: "1:1037430006116:web:7b13459085f6a71cd39a71"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db  = getFirestore(app);
-
-        onSnapshot(collection(db, 'products'), snap => {
-            const products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            renderProducts(products);
         });
+        const landingDb = firebase.firestore();
+        const peso = n => '₱' + Number(n).toLocaleString('en-PH');
 
-        function renderProducts(products) {
-            const peso = n => '₱' + Number(n).toLocaleString('en-PH');
-            document.getElementById('productGrid').innerHTML = products.map((x, i) => {
+        landingDb.collection('products').onSnapshot(snap => {
+            const products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            const grid = document.getElementById('productGrid');
+            if (!products.length) { grid.innerHTML = ''; return; }
+            grid.innerHTML = products.map((x, i) => {
                 const unavailable = !x.available || x.qty <= 0;
-                const stockLabel  = !x.available ? 'Unavailable'
+                const stockLabel  = !x.available   ? 'Unavailable'
                     : x.qty <= 0  ? 'Out of Stock'
                     : x.qty <= 10 ? 'Low Stock'
                     : 'In Stock';
-                const stockClass  = !x.available || x.qty <= 0 ? 'bg-red-100 dark:bg-red-900/40 text-red-500'
-                    : x.qty <= 10 ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-600'
-                    : 'bg-gray-50 dark:bg-slate-700';
+                const stockClass  = !x.available || x.qty <= 0
+                    ? 'bg-red-100 dark:bg-red-900/40 text-red-500'
+                    : x.qty <= 10
+                        ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-600'
+                        : 'bg-gray-50 dark:bg-slate-700';
                 return `
                 <div data-aos="fade-up" data-aos-delay="${i * 50}"
                      onclick="this.querySelector('.price-badge').classList.toggle('opacity-0'); this.querySelector('.price-badge').classList.toggle('translate-y-2');"
@@ -394,7 +390,7 @@
                 </div>`;
             }).join('');
             lucide.createIcons();
-        }
+        });
     </script>
     <script>
         AOS.init({ duration: 1000, once: true, easing: 'ease-out-expo' });
@@ -457,7 +453,8 @@
             menu.classList.toggle('hidden');
         }
 
-        // Products are now rendered real-time by Firebase (see module script above)
+        // Products are now rendered real-time by Firebase (see script above)
+        lucide.createIcons();
         lucide.createIcons();
 
         // ===== AUTH SYSTEM (Admin only) =====
