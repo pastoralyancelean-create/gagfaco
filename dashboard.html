@@ -433,6 +433,10 @@
             if (!confirm('Delete "' + name + '" from the inventory?')) return;
             window.deleteProductFB(id);
         }
+
+        function toggleAvailable(id, current) {
+            window.saveProduct({ available: !current }, id);
+        }
     </script>
 </body>
 </html>
