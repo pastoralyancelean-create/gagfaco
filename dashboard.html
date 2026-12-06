@@ -56,11 +56,11 @@
             </div>
             <div class="glass p-6 rounded-3xl text-center">
                 <div id="statIn" class="text-3xl font-bold text-green-600 tracking-tighter">—</div>
-                <div class="text-[9px] font-bold uppercase tracking-widest opacity-60 mt-1">Sacks In (Total)</div>
+                <div class="text-[9px] font-bold uppercase tracking-widest opacity-60 mt-1">Sacks In (This Month)</div>
             </div>
             <div class="glass p-6 rounded-3xl text-center">
                 <div id="statOut" class="text-3xl font-bold text-red-500 tracking-tighter">—</div>
-                <div class="text-[9px] font-bold uppercase tracking-widest opacity-60 mt-1">Sacks Out (Total)</div>
+                <div class="text-[9px] font-bold uppercase tracking-widest opacity-60 mt-1">Sacks Out (This Month)</div>
             </div>
             <div class="glass p-6 rounded-3xl text-center col-span-2 lg:col-span-1">
                 <div id="statSales" class="text-2xl font-bold text-amber-500 tracking-tighter">—</div>
@@ -276,20 +276,22 @@
             const curYear   = now.getFullYear();
             const monthName = now.toLocaleString('en-PH', { month: 'long', year: 'numeric' });
 
-            document.getElementById('statItems').textContent = prods.length;
-            document.getElementById('statStock').textContent = prods.reduce((s, f) => s + (f.qty || 0), 0);
-            document.getElementById('statIn').textContent    = hist.filter(h => h.type === 'in').reduce((s, h) => s + h.qty, 0);
-            document.getElementById('statOut').textContent   = hist.filter(h => h.type === 'out').reduce((s, h) => s + h.qty, 0);
-
-            // Total Sales = current month OUT only
-            // If no timestamp, include it (old records) so they still count
-            const thisMonthOut = hist.filter(h => {
-                if (h.type !== 'out') return false;
-                if (!h.timestamp) return true; // legacy records without timestamp
+            // Filter current month only (legacy records without timestamp are included)
+            const curMonthHist = hist.filter(h => {
+                if (!h.timestamp) return true;
                 const d = new Date(h.timestamp);
                 return d.getMonth() === curMonth && d.getFullYear() === curYear;
             });
-            const totalSales = thisMonthOut.reduce((s, h) => s + (h.qty * (h.price || 0)), 0);
+
+            const curMonthIn  = curMonthHist.filter(h => h.type === 'in');
+            const curMonthOut = curMonthHist.filter(h => h.type === 'out');
+
+            document.getElementById('statItems').textContent = prods.length;
+            document.getElementById('statStock').textContent = prods.reduce((s, f) => s + (f.qty || 0), 0);
+            document.getElementById('statIn').textContent    = curMonthIn.reduce((s, h) => s + h.qty, 0);
+            document.getElementById('statOut').textContent   = curMonthOut.reduce((s, h) => s + h.qty, 0);
+
+            const totalSales = curMonthOut.reduce((s, h) => s + (h.qty * (h.price || 0)), 0);
             document.getElementById('statSales').textContent      = peso(totalSales);
             document.getElementById('statSalesMonth').textContent = monthName;
         }
