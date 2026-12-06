@@ -330,10 +330,13 @@
                         <button onclick="openStockModal('in','${f.id}')" class="bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all"><i data-lucide="arrow-down-to-line" class="inline w-3.5 h-3.5 -mt-0.5"></i> Stock In</button>
                         <button ${f.qty <= 0 ? 'disabled' : ''} onclick="openStockModal('out','${f.id}')" class="bg-red-500 hover:bg-red-600 text-white py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all disabled:opacity-40"><i data-lucide="arrow-up-from-line" class="inline w-3.5 h-3.5 -mt-0.5"></i> Stock Out</button>
                     </div>
-                    <button onclick="openEditModal('${f.id}')" class="w-full mt-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all"><i data-lucide="pencil" class="inline w-3.5 h-3.5 -mt-0.5"></i> Edit Price / Availability</button>
+                    <button onclick="toggleAvailable('${f.id}', ${f.available})" class="w-full mt-2 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all ${f.available ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 hover:bg-green-200' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 hover:bg-slate-300'}">
+                        <i data-lucide="${f.available ? 'eye' : 'eye-off'}" class="inline w-3.5 h-3.5 -mt-0.5"></i>
+                        ${f.available ? 'Available — Click to Hide' : 'Unavailable — Click to Show'}
+                    </button>
+                    <button onclick="openEditModal('${f.id}')" class="w-full mt-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all"><i data-lucide="pencil" class="inline w-3.5 h-3.5 -mt-0.5"></i> Edit Price</button>
                     <button onclick="confirmDelete('${f.id}','${f.name}')" class="w-full mt-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 py-2 rounded-xl font-bold text-[9px] uppercase tracking-widest transition-all">Delete</button>
                 </div>`;
-            }).join('');
             lucide.createIcons();
         };
 
