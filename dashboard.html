@@ -282,13 +282,15 @@
             document.getElementById('statOut').textContent   = hist.filter(h => h.type === 'out').reduce((s, h) => s + h.qty, 0);
 
             // Total Sales = current month OUT only
+            // If no timestamp, include it (old records) so they still count
             const thisMonthOut = hist.filter(h => {
                 if (h.type !== 'out') return false;
+                if (!h.timestamp) return true; // legacy records without timestamp
                 const d = new Date(h.timestamp);
                 return d.getMonth() === curMonth && d.getFullYear() === curYear;
             });
             const totalSales = thisMonthOut.reduce((s, h) => s + (h.qty * (h.price || 0)), 0);
-            document.getElementById('statSales').textContent     = peso(totalSales);
+            document.getElementById('statSales').textContent      = peso(totalSales);
             document.getElementById('statSalesMonth').textContent = monthName;
         }
 
