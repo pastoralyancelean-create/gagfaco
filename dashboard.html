@@ -8,125 +8,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-    <!-- Firebase -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
-        import { getFirestore, collection, doc, getDocs, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyAfN-Uk6G4tIRgM0o2tyFCMYwMIWO85Gmc",
-            authDomain: "gagfaco-inventory.firebaseapp.com",
-            projectId: "gagfaco-inventory",
-            storageBucket: "gagfaco-inventory.firebasestorage.app",
-            messagingSenderId: "1037430006116",
-            appId: "1:1037430006116:web:7b13459085f6a71cd39a71"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db  = getFirestore(app);
-
-        const DEFAULT_PRODUCTS = [
-            { name: '14-14-14 (Complete)', desc: 'General growth nutrients',   qty: 50, price: 1630, available: true },
-            { name: '46-0-0 (Urea)',       desc: 'High nitrogen concentration', qty: 30, price: 1700, available: true },
-            { name: '17-0-0',              desc: 'Rice growth specialist',      qty: 25, price: 1530, available: true },
-            { name: '16-20-0',             desc: 'Phosphorus-rich formula',     qty: 20, price: 1470, available: true },
-            { name: '25-0-0',             desc: 'Cost-effective nitrogen',      qty: 15, price: 910,  available: true },
-            { name: '21-0-0',             desc: 'Acid soil stabilizer',         qty: 10, price: 810,  available: true },
-            { name: '46-0-0 w/ Zinc',     desc: 'Enriched micronutrients',      qty: 15, price: 1800, available: true }
-        ];
-
-        // Seed default products if Firestore is empty
-        async function seedIfEmpty() {
-            const snap = await getDocs(collection(db, 'products'));
-            if (snap.empty) {
-                for (const p of DEFAULT_PRODUCTS) {
-                    await addDoc(collection(db, 'products'), p);
-                }
-            }
-        }
-
-        // Real-time listener for products
-        function listenProducts() {
-            onSnapshot(collection(db, 'products'), snap => {
-                const prods = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                window._products = prods;
-                renderFerts(prods);
-                renderStats(prods, window._history || []);
-                lucide.createIcons();
-            });
-        }
-
-        // Real-time listener for history
-        function listenHistory() {
-            const q = query(collection(db, 'history'), orderBy('timestamp', 'desc'));
-            onSnapshot(q, snap => {
-                const hist = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                window._history = hist;
-                renderHistory(hist);
-                renderStats(window._products || [], hist);
-            });
-        }
-
-        // Save product (add or edit)
-        window.saveProduct = async function(data, editingId) {
-            if (editingId) {
-                await updateDoc(doc(db, 'products', editingId), data);
-            } else {
-                await addDoc(collection(db, 'products'), data);
-            }
-        };
-
-        // Delete product
-        window.deleteProductFB = async function(id) {
-            await deleteDoc(doc(db, 'products', id));
-        };
-
-        // Stock In / Out
-        window.submitStockFB = async function(productId, mode, qty, note, session) {
-            const prods = window._products || [];
-            const prod  = prods.find(p => p.id === productId);
-            if (!prod) return;
-
-            if (mode === 'out' && qty > prod.qty) {
-                document.getElementById('stockMsg').textContent = 'Insufficient stock! Current stock is only ' + prod.qty + ' sacks.';
-                document.getElementById('stockMsg').classList.remove('hidden');
-                return;
-            }
-
-            const newQty = mode === 'in' ? prod.qty + qty : prod.qty - qty;
-            await updateDoc(doc(db, 'products', productId), { qty: newQty });
-
-            const record = {
-                fertName:  prod.name,
-                type:      mode,
-                qty:       qty,
-                price:     prod.price,
-                by:        session.name + ' (admin)',
-                note:      note || '',
-                timestamp: Date.now(),
-                date:      new Date().toLocaleString('en-PH')
-            };
-            await addDoc(collection(db, 'history'), record);
-
-            // Email on Stock Out
-            if (mode === 'out') {
-                emailjs.send('service_zauhtso', 'template_hevwz5g', {
-                    fertilizer: record.fertName,
-                    qty:        record.qty,
-                    amount:     '₱' + (record.qty * record.price).toLocaleString('en-PH'),
-                    date:       record.date,
-                    by:         record.by,
-                    note:       record.note || '—'
-                }).catch(err => console.warn('EmailJS:', err));
-            }
-
-            closeStockModal();
-        };
-
-        await seedIfEmpty();
-        listenProducts();
-        listenHistory();
-    </script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -161,7 +44,6 @@
     </header>
 
     <main class="pt-32 pb-20 max-w-6xl mx-auto px-6">
-
         <!-- Stats -->
         <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-12">
             <div class="glass p-6 rounded-3xl text-center">
@@ -198,7 +80,7 @@
                 </button>
             </div>
             <div id="fertilizerList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                <div class="col-span-3 text-center py-16 opacity-40 text-xs font-bold uppercase tracking-widest">Loading...</div>
+                <div class="col-span-3 text-center py-16 opacity-40 text-xs font-bold uppercase tracking-widest">Loading inventory...</div>
             </div>
         </section>
 
@@ -254,10 +136,6 @@
                     <span class="absolute left-5 top-1/2 -translate-y-1/2 font-bold text-primary-600">₱</span>
                     <input type="number" id="fertPrice" min="0" step="0.01" placeholder="Price per sack (₱)" class="w-full pl-9 bg-white/70 dark:bg-slate-800/70 border border-gray-200 dark:border-slate-700 rounded-2xl px-5 py-4 outline-none focus:border-primary-500">
                 </div>
-                <label class="flex items-center justify-between bg-white/70 dark:bg-slate-800/70 border border-gray-200 dark:border-slate-700 rounded-2xl px-5 py-4 cursor-pointer">
-                    <span class="font-bold text-xs uppercase tracking-widest">Available for Sale</span>
-                    <input type="checkbox" id="fertAvailable" class="w-6 h-6 accent-green-600 rounded">
-                </label>
                 <p id="fertMsg" class="hidden text-xs font-bold text-red-500"></p>
                 <div class="flex gap-3">
                     <button onclick="closeFertModal()" class="flex-1 py-4 rounded-2xl font-bold text-xs uppercase tracking-widest bg-gray-100 dark:bg-slate-800 transition-all">Cancel</button>
@@ -268,6 +146,7 @@
     </div>
 
     <script>
+        // ===== INIT =====
         lucide.createIcons();
         emailjs.init('eGh7qBSizvGigliie');
 
@@ -292,22 +171,71 @@
             document.getElementById('historySection').classList.toggle('hidden', name !== 'history');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
-
         const peso = n => '₱' + Number(n).toLocaleString('en-PH');
 
-        // ===== RENDER FUNCTIONS (called by Firebase listeners) =====
-        window.renderStats = function(prods, hist) {
+        // ===== FIREBASE =====
+        firebase.initializeApp({
+            apiKey: "AIzaSyAfN-Uk6G4tIRgM0o2tyFCMYwMIWO85Gmc",
+            authDomain: "gagfaco-inventory.firebaseapp.com",
+            projectId: "gagfaco-inventory",
+            storageBucket: "gagfaco-inventory.firebasestorage.app",
+            messagingSenderId: "1037430006116",
+            appId: "1:1037430006116:web:7b13459085f6a71cd39a71"
+        });
+        const db = firebase.firestore();
+
+        const DEFAULT_PRODUCTS = [
+            { name: '14-14-14 (Complete)', desc: 'General growth nutrients',    qty: 50, price: 1630, available: true },
+            { name: '46-0-0 (Urea)',       desc: 'High nitrogen concentration', qty: 30, price: 1700, available: true },
+            { name: '17-0-0',              desc: 'Rice growth specialist',       qty: 25, price: 1530, available: true },
+            { name: '16-20-0',             desc: 'Phosphorus-rich formula',      qty: 20, price: 1470, available: true },
+            { name: '25-0-0',             desc: 'Cost-effective nitrogen',       qty: 15, price: 910,  available: true },
+            { name: '21-0-0',             desc: 'Acid soil stabilizer',          qty: 10, price: 810,  available: true },
+            { name: '46-0-0 w/ Zinc',     desc: 'Enriched micronutrients',       qty: 15, price: 1800, available: true }
+        ];
+
+        let cachedProducts = [];
+        let cachedHistory  = [];
+
+        // Seed if empty then listen
+        db.collection('products').get().then(snap => {
+            if (snap.empty) {
+                const batch = db.batch();
+                DEFAULT_PRODUCTS.forEach(p => batch.set(db.collection('products').doc(), p));
+                return batch.commit();
+            }
+        }).then(() => {
+            // Real-time listeners
+            db.collection('products').onSnapshot(snap => {
+                cachedProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderFerts(cachedProducts);
+                renderStats(cachedProducts, cachedHistory);
+            });
+            db.collection('history').orderBy('timestamp', 'desc').onSnapshot(snap => {
+                cachedHistory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderHistory(cachedHistory);
+                renderStats(cachedProducts, cachedHistory);
+            });
+        }).catch(err => {
+            document.getElementById('fertilizerList').innerHTML = '<div class="col-span-3 text-center py-16 text-red-500 text-xs font-bold uppercase tracking-widest">Failed to load: ' + err.message + '</div>';
+        });
+
+        // ===== RENDER =====
+        function renderStats(prods, hist) {
             document.getElementById('statItems').textContent = prods.length;
             document.getElementById('statStock').textContent = prods.reduce((s, f) => s + (f.qty || 0), 0);
-            document.getElementById('statIn').textContent   = hist.filter(h => h.type === 'in').reduce((s, h) => s + h.qty, 0);
-            document.getElementById('statOut').textContent  = hist.filter(h => h.type === 'out').reduce((s, h) => s + h.qty, 0);
+            document.getElementById('statIn').textContent    = hist.filter(h => h.type === 'in').reduce((s, h) => s + h.qty, 0);
+            document.getElementById('statOut').textContent   = hist.filter(h => h.type === 'out').reduce((s, h) => s + h.qty, 0);
             const totalSales = hist.filter(h => h.type === 'out').reduce((s, h) => s + (h.qty * (h.price || 0)), 0);
             document.getElementById('statSales').textContent = peso(totalSales);
-        };
+        }
 
-        window.renderFerts = function(prods) {
+        function renderFerts(prods) {
             const list = document.getElementById('fertilizerList');
-            if (!prods.length) { list.innerHTML = '<div class="col-span-3 text-center py-16 opacity-40 text-xs font-bold uppercase tracking-widest">No fertilizers yet</div>'; return; }
+            if (!prods.length) {
+                list.innerHTML = '<div class="col-span-3 text-center py-16 opacity-40 text-xs font-bold uppercase tracking-widest">No fertilizers yet</div>';
+                return;
+            }
             list.innerHTML = prods.map(f => {
                 const badge = !f.available
                     ? '<span class="text-[9px] font-bold tracking-widest px-3 py-1 rounded-full uppercase bg-slate-200 dark:bg-slate-700 text-slate-500">Unavailable</span>'
@@ -316,6 +244,9 @@
                         : f.qty <= 10
                             ? '<span class="text-[9px] font-bold tracking-widest px-3 py-1 rounded-full uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-600">Low Stock</span>'
                             : '<span class="text-[9px] font-bold tracking-widest px-3 py-1 rounded-full uppercase bg-green-100 dark:bg-green-900/40 text-green-600">In Stock</span>';
+                const availBtn = f.available
+                    ? `<button onclick="toggleAvailable('${f.id}', true)" class="w-full mt-2 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 hover:bg-green-200"><i data-lucide="eye" class="inline w-3.5 h-3.5 -mt-0.5 mr-1"></i> Available — Click to Hide</button>`
+                    : `<button onclick="toggleAvailable('${f.id}', false)" class="w-full mt-2 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all bg-slate-200 dark:bg-slate-700 text-slate-500 hover:bg-slate-300"><i data-lucide="eye-off" class="inline w-3.5 h-3.5 -mt-0.5 mr-1"></i> Unavailable — Click to Show</button>`;
                 return `
                 <div class="bg-white dark:bg-slate-800/50 p-8 rounded-[2rem] border border-gray-100 dark:border-slate-800 hover:border-primary-500/50 transition-all">
                     <div class="flex justify-between items-start mb-4">
@@ -330,31 +261,34 @@
                         <button onclick="openStockModal('in','${f.id}')" class="bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all"><i data-lucide="arrow-down-to-line" class="inline w-3.5 h-3.5 -mt-0.5"></i> Stock In</button>
                         <button ${f.qty <= 0 ? 'disabled' : ''} onclick="openStockModal('out','${f.id}')" class="bg-red-500 hover:bg-red-600 text-white py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all disabled:opacity-40"><i data-lucide="arrow-up-from-line" class="inline w-3.5 h-3.5 -mt-0.5"></i> Stock Out</button>
                     </div>
-                    <button onclick="toggleAvailable('${f.id}', ${f.available})" class="w-full mt-2 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all ${f.available ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 hover:bg-green-200' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 hover:bg-slate-300'}">
-                        <i data-lucide="${f.available ? 'eye' : 'eye-off'}" class="inline w-3.5 h-3.5 -mt-0.5"></i>
-                        ${f.available ? 'Available — Click to Hide' : 'Unavailable — Click to Show'}
-                    </button>
+                    ${availBtn}
                     <button onclick="openEditModal('${f.id}')" class="w-full mt-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all"><i data-lucide="pencil" class="inline w-3.5 h-3.5 -mt-0.5"></i> Edit Price</button>
                     <button onclick="confirmDelete('${f.id}','${f.name}')" class="w-full mt-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 py-2 rounded-xl font-bold text-[9px] uppercase tracking-widest transition-all">Delete</button>
                 </div>`;
+            }).join('');
             lucide.createIcons();
-        };
+        }
 
-        window.renderHistory = function(hist) {
+        function renderHistory(hist) {
             const body = document.getElementById('historyBody');
             document.getElementById('noHistory').classList.toggle('hidden', hist.length > 0);
             body.innerHTML = hist.map(h => `
                 <tr class="border-b border-gray-100 dark:border-slate-800/50">
                     <td class="py-3 pr-4 text-xs">${h.date}</td>
                     <td class="py-3 pr-4 font-bold text-xs">${h.fertName}</td>
-                    <td class="py-3 pr-4"><span class="text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-full ${h.type === 'in' ? 'bg-green-100 dark:bg-green-900/40 text-green-600' : 'bg-red-100 dark:bg-red-900/40 text-red-500'}">${h.type === 'in' ? 'IN' : 'OUT'}</span></td>
-                    <td class="py-3 pr-4 font-bold ${h.type === 'in' ? 'text-green-600' : 'text-red-500'}">${h.type === 'in' ? '+' : '-'}${h.qty}</td>
-                    <td class="py-3 pr-4 font-bold text-amber-500">${h.type === 'out' && h.price ? peso(h.qty * h.price) : '—'}</td>
+                    <td class="py-3 pr-4"><span class="text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-full ${h.type==='in' ? 'bg-green-100 dark:bg-green-900/40 text-green-600' : 'bg-red-100 dark:bg-red-900/40 text-red-500'}">${h.type==='in' ? 'IN' : 'OUT'}</span></td>
+                    <td class="py-3 pr-4 font-bold ${h.type==='in' ? 'text-green-600' : 'text-red-500'}">${h.type==='in' ? '+' : '-'}${h.qty}</td>
+                    <td class="py-3 pr-4 font-bold text-amber-500">${h.type==='out' && h.price ? peso(h.qty * h.price) : '—'}</td>
                     <td class="py-3 pr-4 text-xs">${h.by}</td>
                     <td class="py-3 text-xs opacity-60">${h.note || '-'}</td>
                 </tr>
             `).join('');
-        };
+        }
+
+        // ===== AVAILABILITY TOGGLE =====
+        function toggleAvailable(id, current) {
+            db.collection('products').doc(id).update({ available: !current });
+        }
 
         // ===== STOCK MODAL =====
         let stockMode = 'in';
@@ -365,20 +299,57 @@
             stockProductId = productId;
             document.getElementById('stockModalTitle').textContent = mode === 'in' ? 'Stock In' : 'Stock Out';
             document.getElementById('stockSubmitBtn').className = 'flex-1 ' + (mode === 'in' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-500 hover:bg-red-600') + ' text-white py-4 rounded-2xl font-bold text-xs uppercase tracking-widest transition-all';
-            const prods = window._products || [];
-            document.getElementById('stockFertilizer').innerHTML = prods.map(f => `<option value="${f.id}" ${f.id === productId ? 'selected' : ''}>${f.name} (current: ${f.qty} sacks)</option>`).join('');
+            document.getElementById('stockFertilizer').innerHTML = cachedProducts.map(f =>
+                `<option value="${f.id}" ${f.id === productId ? 'selected' : ''}>${f.name} (current: ${f.qty} sacks)</option>`
+            ).join('');
             document.getElementById('stockQty').value = '';
             document.getElementById('stockNote').value = '';
             document.getElementById('stockMsg').classList.add('hidden');
             document.getElementById('stockModal').classList.remove('hidden');
         }
         function closeStockModal() { document.getElementById('stockModal').classList.add('hidden'); }
+
         function confirmStock() {
-            const pid = document.getElementById('stockFertilizer').value;
-            const qty = parseInt(document.getElementById('stockQty').value, 10);
+            const pid  = document.getElementById('stockFertilizer').value;
+            const qty  = parseInt(document.getElementById('stockQty').value, 10);
             const note = document.getElementById('stockNote').value.trim();
-            if (!qty || qty < 1) { document.getElementById('stockMsg').textContent = 'Enter a valid quantity.'; document.getElementById('stockMsg').classList.remove('hidden'); return; }
-            window.submitStockFB(pid, stockMode, qty, note, session);
+            const msg  = document.getElementById('stockMsg');
+            if (!qty || qty < 1) { msg.textContent = 'Enter a valid quantity.'; msg.classList.remove('hidden'); return; }
+
+            const prod = cachedProducts.find(p => p.id === pid);
+            if (!prod) return;
+            if (stockMode === 'out' && qty > prod.qty) {
+                msg.textContent = 'Insufficient stock! Current stock is only ' + prod.qty + ' sacks.';
+                msg.classList.remove('hidden');
+                return;
+            }
+
+            const newQty = stockMode === 'in' ? prod.qty + qty : prod.qty - qty;
+            db.collection('products').doc(pid).update({ qty: newQty });
+
+            const record = {
+                fertName:  prod.name,
+                type:      stockMode,
+                qty:       qty,
+                price:     prod.price,
+                by:        session.name + ' (admin)',
+                note:      note,
+                timestamp: Date.now(),
+                date:      new Date().toLocaleString('en-PH')
+            };
+            db.collection('history').add(record);
+
+            if (stockMode === 'out') {
+                emailjs.send('service_zauhtso', 'template_hevwz5g', {
+                    fertilizer: record.fertName,
+                    qty:        record.qty,
+                    amount:     peso(record.qty * record.price),
+                    date:       record.date,
+                    by:         record.by,
+                    note:       record.note || '—'
+                }).catch(err => console.warn('EmailJS:', err));
+            }
+            closeStockModal();
         }
 
         // ===== FERTILIZER MODAL =====
@@ -392,12 +363,11 @@
             document.getElementById('fertDesc').value = '';
             document.getElementById('fertQty').value = '';
             document.getElementById('fertPrice').value = '';
-            document.getElementById('fertAvailable').checked = true;
             document.getElementById('fertMsg').classList.add('hidden');
             document.getElementById('fertModal').classList.remove('hidden');
         }
         function openEditModal(id) {
-            const f = (window._products || []).find(p => p.id === id);
+            const f = cachedProducts.find(p => p.id === id);
             if (!f) return;
             editingId = id;
             document.getElementById('fertModalTitle').textContent = 'Edit ' + f.name;
@@ -406,36 +376,39 @@
             document.getElementById('fertDesc').value = f.desc || '';
             document.getElementById('fertQty').value = f.qty;
             document.getElementById('fertPrice').value = f.price;
-            document.getElementById('fertAvailable').checked = !!f.available;
             document.getElementById('fertMsg').classList.add('hidden');
             document.getElementById('fertModal').classList.remove('hidden');
         }
         function closeFertModal() { document.getElementById('fertModal').classList.add('hidden'); }
+
         function confirmFertilizer() {
-            const name = document.getElementById('fertName').value.trim();
-            const qty  = parseInt(document.getElementById('fertQty').value, 10);
+            const name  = document.getElementById('fertName').value.trim();
+            const qty   = parseInt(document.getElementById('fertQty').value, 10);
             const price = parseFloat(document.getElementById('fertPrice').value);
+            const msg   = document.getElementById('fertMsg');
             if (!name || isNaN(qty) || isNaN(price)) {
-                document.getElementById('fertMsg').textContent = 'Please fill in all required fields.';
-                document.getElementById('fertMsg').classList.remove('hidden');
+                msg.textContent = 'Please fill in all required fields.';
+                msg.classList.remove('hidden');
                 return;
             }
-            window.saveProduct({
+            const data = {
                 name,
                 desc:      document.getElementById('fertDesc').value.trim(),
                 qty,
                 price,
-                available: document.getElementById('fertAvailable').checked
-            }, editingId);
+                available: true
+            };
+            if (editingId) {
+                db.collection('products').doc(editingId).update(data);
+            } else {
+                db.collection('products').add(data);
+            }
             closeFertModal();
         }
+
         function confirmDelete(id, name) {
             if (!confirm('Delete "' + name + '" from the inventory?')) return;
-            window.deleteProductFB(id);
-        }
-
-        function toggleAvailable(id, current) {
-            window.saveProduct({ available: !current }, id);
+            db.collection('products').doc(id).delete();
         }
     </script>
 </body>
