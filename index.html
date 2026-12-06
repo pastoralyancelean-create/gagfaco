@@ -379,8 +379,8 @@
                 document.getElementById('contactMsg').value   = '';
                 btn.textContent = 'Send Inquiry';
                 btn.disabled = false;
-            }).catch(() => {
-                status.textContent = 'Failed to send. Please try again or contact us directly.';
+            }).catch((err) => {
+                status.textContent = 'Failed to send. Error: ' + (err.text || err.status || JSON.stringify(err));
                 status.className = 'text-xs font-bold text-red-400';
                 status.classList.remove('hidden');
                 btn.textContent = 'Send Inquiry';
