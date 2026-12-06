@@ -126,7 +126,7 @@
                     <i data-lucide="shield-check" class="w-5 h-5 text-primary-600"></i>
                     <p class="text-xs font-bold">Admin access only. Enter your credentials to manage the inventory.</p>
                 </div>
-                <input type="text" id="adminEmail" placeholder="Username" required
+                <input type="email" id="adminEmail" placeholder="Admin Email" required
                     class="w-full bg-white/70 dark:bg-slate-800/70 border border-gray-200 dark:border-slate-700 rounded-2xl px-5 py-4 outline-none focus:border-primary-500 transition-all">
                 <input type="password" id="adminPass" placeholder="Password" required
                     class="w-full bg-white/70 dark:bg-slate-800/70 border border-gray-200 dark:border-slate-700 rounded-2xl px-5 py-4 outline-none focus:border-primary-500 transition-all">
@@ -399,8 +399,9 @@
         lucide.createIcons();
 
         // ===== AUTH SYSTEM (Admin only) =====
-        const ADMIN_EMAIL = 'jonamariepastoral';
-        const ADMIN_PASS = '062490';
+        const ADMINS = [
+            { user: 'jonamariepastoral@gmail.com', pass: '062490' }
+        ];
 
         function openAuth() {
             document.getElementById('authModal').classList.remove('hidden');
@@ -423,17 +424,17 @@
 
         function loginAdmin(e) {
             e.preventDefault();
-            const email = document.getElementById('adminEmail').value.trim();
+            const user = document.getElementById('adminEmail').value.trim();
             const pass = document.getElementById('adminPass').value;
             const msg = document.getElementById('adminMsg');
-            if (email !== ADMIN_EMAIL || pass !== ADMIN_PASS) {
+            const matched = ADMINS.find(a => a.user === user && a.pass === pass);
+            if (!matched) {
                 msg.textContent = 'Invalid admin email or password.';
                 msg.classList.remove('hidden');
                 return;
             }
             // Credentials OK — show name step
-            document.getElementById('loginForm').classList.add('hidden');
-            document.getElementById('nameForm').classList.remove('hidden');
+            document.getElementById('loginForm').classList.add('hidden');            document.getElementById('nameForm').classList.remove('hidden');
             document.getElementById('authTitle').textContent = 'Welcome!';
             document.getElementById('adminName').value = '';
             document.getElementById('nameMsg').classList.add('hidden');
