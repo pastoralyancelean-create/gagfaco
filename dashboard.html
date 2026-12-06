@@ -36,9 +36,6 @@
         <div id="mobileMenu" class="hidden absolute top-20 left-4 right-4 glass rounded-2xl p-6 flex flex-col gap-2 shadow-2xl z-50">
             <a href="#" onclick="showSection('inventory'); toggleMenu()" class="font-bold text-lg py-3 border-b border-gray-100 dark:border-slate-800">Inventory</a>
             <a href="#" onclick="showSection('history'); toggleMenu()" class="font-bold text-lg py-3 border-b border-gray-100 dark:border-slate-800">History</a>
-            <div id="adminMenuLink" class="hidden">
-                <a href="#" onclick="showSection('admin'); toggleMenu()" class="font-bold text-lg py-3 border-b border-gray-100 dark:border-slate-800">Admin Panel</a>
-            </div>
             <a href="index.html#home" class="font-bold text-lg py-3 border-b border-gray-100 dark:border-slate-800">Back to Website</a>
         </div>
     </header>
@@ -100,25 +97,6 @@
             </div>
         </section>
 
-        <!-- ADMIN SECTION -->
-        <section id="adminSection" class="hidden">
-            <h2 class="text-3xl sm:text-4xl font-bold tracking-tighter uppercase italic mb-2">Admin <span class="text-primary-600">Panel</span></h2>
-            <p class="text-xs font-bold uppercase tracking-widest opacity-50 mb-8">Approve users to grant them inventory access</p>
-            <div class="glass rounded-3xl p-4 sm:p-6 overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="text-left text-[9px] font-bold uppercase tracking-widest opacity-50 border-b border-gray-200 dark:border-slate-800">
-                            <th class="py-3 pr-4">Name</th>
-                            <th class="py-3 pr-4">Email</th>
-                            <th class="py-3 pr-4">Status</th>
-                            <th class="py-3">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody id="userTableBody"></tbody>
-                </table>
-                <p id="noUsers" class="hidden text-center text-xs font-bold uppercase tracking-widest opacity-40 py-8">No registered users yet</p>
-            </div>
-        </section>
     </main>
 
     <!-- Stock In/Out Modal -->
@@ -167,15 +145,12 @@
         lucide.createIcons();
         const session = JSON.parse(localStorage.getItem('gagfaco_session') || 'null');
 
-        // Auth guard
-        if (!session) { window.location.href = 'index.html'; }
+        // Auth guard — admin only
+        if (!session || session.role !== 'admin') { window.location.href = 'index.html'; }
         else {
-            document.getElementById('userBadge').innerHTML = '<i data-lucide="' + (session.role === 'admin' ? 'shield' : 'user') + '" class="w-3.5 h-3.5"></i> ' + session.name;
-            if (session.role === 'admin') {
-                document.getElementById('adminMenuLink').classList.remove('hidden');
-                document.getElementById('adminButtons').classList.remove('hidden');
-                document.getElementById('adminButtons').classList.add('flex');
-            }
+            document.getElementById('userBadge').innerHTML = '<i data-lucide="shield" class="w-3.5 h-3.5"></i> ' + session.name;
+            document.getElementById('adminButtons').classList.remove('hidden');
+            document.getElementById('adminButtons').classList.add('flex');
         }
 
         // Theme
@@ -187,11 +162,10 @@
 
         function toggleMenu() { document.getElementById('mobileMenu').classList.toggle('hidden'); }
         function logout() { localStorage.removeItem('gagfaco_session'); window.location.href = 'index.html'; }
-        function isAdmin() { return session && session.role === 'admin'; }
+        function isAdmin() { return true; }
         function showSection(name) {
             document.getElementById('inventorySection').classList.toggle('hidden', name !== 'inventory');
             document.getElementById('historySection').classList.toggle('hidden', name !== 'history');
-            document.getElementById('adminSection').classList.toggle('hidden', name !== 'admin' || !isAdmin());
             window.scrollTo({ top: 0, behavior: 'smooth' });
             renderAll();
         }
@@ -220,7 +194,7 @@
         let stockMode = 'in';
         let editingId = null;
 
-        function renderAll() { renderFerts(); renderHistory(); renderStats(); renderUserTable(); lucide.createIcons(); }
+        function renderAll() { renderFerts(); renderHistory(); renderStats(); lucide.createIcons(); }
 
         function renderStats() {
             const prods = getProducts();
@@ -277,38 +251,6 @@
                     <td class="py-3 text-xs opacity-60">${h.note || '-'}</td>
                 </tr>
             `).join('');
-        }
-
-        function renderUserTable() {
-            if (!isAdmin()) return;
-            const body = document.getElementById('userTableBody');
-            const accounts = JSON.parse(localStorage.getItem('gagfaco_accounts') || '[]');
-            document.getElementById('noUsers').classList.toggle('hidden', accounts.length > 0);
-            body.innerHTML = accounts.map((a, i) => `
-                <tr class="border-b border-gray-100 dark:border-slate-800/50">
-                    <td class="py-3 pr-4 font-bold text-xs">${a.name}</td>
-                    <td class="py-3 pr-4 text-xs">${a.email}</td>
-                    <td class="py-3 pr-4"><span class="text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-full ${a.status === 'approved' ? 'bg-green-100 dark:bg-green-900/40 text-green-600' : 'bg-amber-100 dark:bg-amber-900/40 text-amber-600'}">${a.status}</span></td>
-                    <td class="py-3">
-                        ${a.status !== 'approved'
-                            ? `<button onclick="approveUser(${i})" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-xl font-bold text-[9px] uppercase tracking-widest">Approve</button>`
-                            : `<button onclick="revokeUser(${i})" class="bg-gray-100 dark:bg-slate-700 px-4 py-2 rounded-xl font-bold text-[9px] uppercase tracking-widest">Revoke</button>`}
-                    </td>
-                </tr>
-            `).join('');
-        }
-
-        function approveUser(i) {
-            const accounts = JSON.parse(localStorage.getItem('gagfaco_accounts') || '[]');
-            accounts[i].status = 'approved';
-            localStorage.setItem('gagfaco_accounts', JSON.stringify(accounts));
-            renderAll();
-        }
-        function revokeUser(i) {
-            const accounts = JSON.parse(localStorage.getItem('gagfaco_accounts') || '[]');
-            accounts[i].status = 'pending';
-            localStorage.setItem('gagfaco_accounts', JSON.stringify(accounts));
-            renderAll();
         }
 
         // Stock modal
