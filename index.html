@@ -310,14 +310,15 @@
             <div class="glass border-white/10 p-8 sm:p-10 rounded-[2.5rem]" data-aos="fade-left">
                 <div class="space-y-5">
                     <div class="grid sm:grid-cols-2 gap-4">
-                        <input type="text" placeholder="First Name"
+                        <input type="text" id="contactFirst" placeholder="First Name"
                             class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 outline-none focus:border-primary-500 transition-all text-white placeholder:text-white/30">
-                        <input type="text" placeholder="Last Name"
+                        <input type="text" id="contactLast" placeholder="Last Name"
                             class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 outline-none focus:border-primary-500 transition-all text-white placeholder:text-white/30">
                     </div>
-                    <textarea rows="4" placeholder="Your Message"
+                    <textarea id="contactMsg" rows="4" placeholder="Your Message"
                         class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 outline-none focus:border-primary-500 transition-all text-white placeholder:text-white/30"></textarea>
-                    <button
+                    <p id="inquiryMsg" class="hidden text-xs font-bold"></p>
+                    <button onclick="sendInquiry()"
                         class="w-full bg-primary-600 hover:bg-primary-500 py-5 rounded-2xl font-bold text-lg tracking-tight transition-all active:scale-95 shadow-2xl shadow-primary-600/20">Send
                         Inquiry</button>
                 </div>
@@ -342,9 +343,50 @@
     </footer>
 
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <script>
         AOS.init({ duration: 1000, once: true, easing: 'ease-out-expo' });
         lucide.createIcons();
+        emailjs.init('eGh7qBSizvGigliie');
+
+        function sendInquiry() {
+            const first = document.getElementById('contactFirst').value.trim();
+            const last  = document.getElementById('contactLast').value.trim();
+            const msg   = document.getElementById('contactMsg').value.trim();
+            const status = document.getElementById('inquiryMsg');
+
+            if (!first || !msg) {
+                status.textContent = 'Please enter your name and message.';
+                status.className = 'text-xs font-bold text-red-400';
+                status.classList.remove('hidden');
+                return;
+            }
+
+            const btn = event.target;
+            btn.textContent = 'Sending...';
+            btn.disabled = true;
+
+            emailjs.send('service_zauhtso', 'template_ipyylgi', {
+                from_name: first + (last ? ' ' + last : ''),
+                message:   msg,
+                date:      new Date().toLocaleString('en-PH')
+            }).then(() => {
+                status.textContent = 'Inquiry sent successfully! We will get back to you soon.';
+                status.className = 'text-xs font-bold text-green-400';
+                status.classList.remove('hidden');
+                document.getElementById('contactFirst').value = '';
+                document.getElementById('contactLast').value  = '';
+                document.getElementById('contactMsg').value   = '';
+                btn.textContent = 'Send Inquiry';
+                btn.disabled = false;
+            }).catch(() => {
+                status.textContent = 'Failed to send. Please try again or contact us directly.';
+                status.className = 'text-xs font-bold text-red-400';
+                status.classList.remove('hidden');
+                btn.textContent = 'Send Inquiry';
+                btn.disabled = false;
+            });
+        }
 
         const themeToggle = document.getElementById('themeToggle');
         const themeIcon = document.getElementById('themeIcon');
