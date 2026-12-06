@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -43,7 +44,7 @@
     <main class="pt-32 pb-20 max-w-6xl mx-auto px-6">
 
         <!-- Stats -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-12">
             <div class="glass p-6 rounded-3xl text-center">
                 <div id="statItems" class="text-3xl font-bold text-primary-600 tracking-tighter">0</div>
                 <div class="text-[9px] font-bold uppercase tracking-widest opacity-60 mt-1">Fertilizer Types</div>
@@ -59,6 +60,10 @@
             <div class="glass p-6 rounded-3xl text-center">
                 <div id="statOut" class="text-3xl font-bold text-red-500 tracking-tighter">0</div>
                 <div class="text-[9px] font-bold uppercase tracking-widest opacity-60 mt-1">Sacks Out (Total)</div>
+            </div>
+            <div class="glass p-6 rounded-3xl text-center col-span-2 lg:col-span-1">
+                <div id="statSales" class="text-2xl font-bold text-amber-500 tracking-tighter">₱0</div>
+                <div class="text-[9px] font-bold uppercase tracking-widest opacity-60 mt-1">Total Sales</div>
             </div>
         </div>
 
@@ -87,6 +92,7 @@
                             <th class="py-3 pr-4">Fertilizer</th>
                             <th class="py-3 pr-4">Type</th>
                             <th class="py-3 pr-4">Qty (Sacks)</th>
+                            <th class="py-3 pr-4">Sales Amount</th>
                             <th class="py-3 pr-4">By</th>
                             <th class="py-3">Note</th>
                         </tr>
@@ -143,6 +149,7 @@
 
     <script>
         lucide.createIcons();
+        emailjs.init('eGh7qBSizvGigliie');
         const session = JSON.parse(localStorage.getItem('gagfaco_session') || 'null');
 
         // Auth guard — admin only
@@ -203,6 +210,8 @@
             document.getElementById('statStock').textContent = prods.reduce((s, f) => s + f.qty, 0);
             document.getElementById('statIn').textContent = hist.filter(h => h.type === 'in').reduce((s, h) => s + h.qty, 0);
             document.getElementById('statOut').textContent = hist.filter(h => h.type === 'out').reduce((s, h) => s + h.qty, 0);
+            const totalSales = hist.filter(h => h.type === 'out').reduce((s, h) => s + (h.qty * (h.price || 0)), 0);
+            document.getElementById('statSales').textContent = '₱' + totalSales.toLocaleString('en-PH');
         }
 
         function renderFerts() {
@@ -247,6 +256,7 @@
                     <td class="py-3 pr-4 font-bold text-xs">${h.fertName}</td>
                     <td class="py-3 pr-4"><span class="text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-full ${h.type === 'in' ? 'bg-green-100 dark:bg-green-900/40 text-green-600' : 'bg-red-100 dark:bg-red-900/40 text-red-500'}">${h.type === 'in' ? 'IN' : 'OUT'}</span></td>
                     <td class="py-3 pr-4 font-bold ${h.type === 'in' ? 'text-green-600' : 'text-red-500'}">${h.type === 'in' ? '+' : '-'}${h.qty}</td>
+                    <td class="py-3 pr-4 font-bold text-amber-500">${h.type === 'out' && h.price ? '₱' + (h.qty * h.price).toLocaleString('en-PH') : '—'}</td>
                     <td class="py-3 pr-4 text-xs">${h.by}</td>
                     <td class="py-3 text-xs opacity-60">${h.note || '-'}</td>
                 </tr>
@@ -286,10 +296,23 @@
                 fertName: prods[idx].name,
                 type: stockMode,
                 qty,
+                price: prods[idx].price,
                 by: session.name + ' (' + session.role + ')',
                 note: document.getElementById('stockNote').value.trim()
             });
             saveHistory(hist);
+            // Send email notification for every Stock Out
+            if (stockMode === 'out') {
+                const record = hist[hist.length - 1];
+                emailjs.send('service_zauhtso', 'template_hevwz5g', {
+                    fertilizer: record.fertName,
+                    qty:        record.qty,
+                    amount:     '₱' + (record.qty * record.price).toLocaleString('en-PH'),
+                    date:       record.date,
+                    by:         record.by,
+                    note:       record.note || '—'
+                }).catch(err => console.warn('EmailJS error:', err));
+            }
             closeStockModal();
             renderAll();
         }
